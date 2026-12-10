@@ -12,7 +12,7 @@ async function cached(key, opts, fetcher) {
     const hit = readCache(key, ttl);
     if (hit) return hit.data;
   }
-  const session = await openSession();
+  const session = await openSession({ viaPia: opts.viaPia });
   try {
     const data = await fetcher(session);
     if (!opts.noCache) writeCache(key, data);

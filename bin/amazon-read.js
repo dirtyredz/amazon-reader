@@ -8,21 +8,32 @@
  *   amazon-read list <public wishlist url>
  *
  * Flags: --json  --cache-ttl N (default 3600)  --refresh  --no-cache
- * Exit codes: 0 ok, 1 error, 2 usage, 3 BLOCKED (captcha / sign-in wall; never retried).
+ *        --via-pia (or AMAZON_VIA_PIA=1): dedicated Chrome through PIA, egress-checked per page
+ * Exit codes: 0 ok, 1 error, 2 usage, 3 BLOCKED (captcha / sign-in wall; never retried),
+ *             4 not on PIA (--via-pia egress check failed; never reconnected or re-routed).
  */
 
 const commands = require("../src/commands");
 const render = require("../src/render");
 const { BlockedError } = require("../src/detect");
+const { EgressError } = require("../src/egress");
 
 function parseArgs(argv) {
-  const opts = { max: 10, cacheTtl: 3600, json: false, refresh: false, noCache: false };
+  const opts = {
+    max: 10,
+    cacheTtl: 3600,
+    json: false,
+    refresh: false,
+    noCache: false,
+    viaPia: process.env.AMAZON_VIA_PIA === "1",
+  };
   const pos = [];
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === "--json") opts.json = true;
     else if (a === "--refresh") opts.refresh = true;
     else if (a === "--no-cache") opts.noCache = true;
+    else if (a === "--via-pia") opts.viaPia = true;
     else if (a === "--max") opts.max = Number(argv[++i]);
     else if (a === "--cache-ttl") opts.cacheTtl = Number(argv[++i]);
     else if (a.startsWith("--")) usage(`unknown flag ${a}`);
@@ -53,6 +64,10 @@ main().catch((e) => {
   if (e instanceof BlockedError) {
     console.error(`amazon-read: BLOCKED (${e.reason})`);
     process.exit(3);
+  }
+  if (e instanceof EgressError) {
+    console.error(`amazon-read: ${e.message}`);
+    process.exit(4);
   }
   console.error(`amazon-read: ${e.message}`);
   process.exit(1);

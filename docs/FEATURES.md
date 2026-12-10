@@ -4,4 +4,6 @@
 - `amazon-read item <ASIN|url>` - title, price, availability, delivery, rating, bullets, variants, main image.
 - `amazon-read list <public wishlist url>` - items (selectors untested against a live list).
 - Flags: `--json`, `--cache-ttl N` (default 3600), `--refresh`, `--no-cache`.
-- Exit codes: 0 ok, 1 error, 2 usage, 3 blocked.
+- Exit codes: 0 ok, 1 error, 2 usage, 3 blocked, 4 not on PIA (`--via-pia`).
+- `--via-pia` (or `AMAZON_VIA_PIA=1`): runs the dedicated Chrome through PIA (fixed region `us-chicago`), egress-checked before every page; exit 4 "not on PIA" otherwise.
+- `scripts/compare/block-rate.ps1`: up to 5 searches per leg (pia, home), each leg stops at its first block; prints a table.

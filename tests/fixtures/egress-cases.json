@@ -1,0 +1,82 @@
+[
+  {
+    "name": "on PIA, fixed region, IP differs from home",
+    "facts": {
+      "connectionState": "Connected",
+      "region": "us-chicago",
+      "publicIp": "203.0.113.7",
+      "homeIp": "198.51.100.20"
+    },
+    "ok": true
+  },
+  {
+    "name": "PIA disconnected",
+    "facts": {
+      "connectionState": "Disconnected",
+      "region": "us-chicago",
+      "publicIp": "203.0.113.7",
+      "homeIp": "198.51.100.20"
+    },
+    "ok": false
+  },
+  {
+    "name": "PIA still connecting",
+    "facts": {
+      "connectionState": "Connecting",
+      "region": "us-chicago",
+      "publicIp": "",
+      "homeIp": "198.51.100.20"
+    },
+    "ok": false
+  },
+  {
+    "name": "connected on another region",
+    "facts": {
+      "connectionState": "Connected",
+      "region": "us-texas",
+      "publicIp": "203.0.113.7",
+      "homeIp": "198.51.100.20"
+    },
+    "ok": false
+  },
+  {
+    "name": "Chrome egress equals home IP",
+    "facts": {
+      "connectionState": "Connected",
+      "region": "us-chicago",
+      "publicIp": "198.51.100.20",
+      "homeIp": "198.51.100.20"
+    },
+    "ok": false
+  },
+  {
+    "name": "Chrome got no IP (no network)",
+    "facts": {
+      "connectionState": "Connected",
+      "region": "us-chicago",
+      "publicIp": "",
+      "homeIp": "198.51.100.20"
+    },
+    "ok": false
+  },
+  {
+    "name": "home IP unknown",
+    "facts": {
+      "connectionState": "Connected",
+      "region": "us-chicago",
+      "publicIp": "203.0.113.7",
+      "homeIp": ""
+    },
+    "ok": false
+  },
+  {
+    "name": "piactl unavailable",
+    "facts": {
+      "connectionState": "",
+      "region": "",
+      "publicIp": "203.0.113.7",
+      "homeIp": "198.51.100.20"
+    },
+    "ok": false
+  }
+]

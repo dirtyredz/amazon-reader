@@ -9,9 +9,12 @@ const fs = require("fs");
 const crypto = require("crypto");
 const puppeteer = require("puppeteer-core");
 const { detectBlock, BlockedError } = require("./detect");
+const { checkPiaState, checkEgress } = require("./egress");
 
 const ROOT = path.join(__dirname, "..");
 const PROFILE_DIR = path.join(ROOT, ".cache", "amazon-profile");
+const PIA_PROFILE_DIR = path.join(ROOT, ".cache", "amazon-profile-pia");
+const PIA_CHROME_DEFAULT = "C:/Tools/amazon-reader-chrome/chrome.exe";
 const CACHE_DIR = path.join(ROOT, ".cache", "amazon-cache");
 const MAX_PAGES = 20;
 
@@ -29,11 +32,24 @@ function findChrome() {
   throw new Error("Could not find chrome.exe - set CHROME_PATH to your Chrome executable.");
 }
 
-async function launch() {
-  fs.mkdirSync(PROFILE_DIR, { recursive: true });
+/** The dedicated Chrome the PIA rule matches; never falls back to the owner's Chrome. */
+function piaChrome(env = process.env) {
+  const exe = env.AMAZON_CHROME_PATH || PIA_CHROME_DEFAULT;
+  if (/google[\\/]chrome[\\/]application/i.test(exe)) {
+    throw new Error(`--via-pia refuses the owner's Chrome (${exe}); use the dedicated Chrome.`);
+  }
+  if (!fs.existsSync(exe)) {
+    throw new Error(`dedicated Chrome not found at ${exe}; run scripts/chrome/fetch-chrome.ps1.`);
+  }
+  return exe;
+}
+
+async function launch(viaPia) {
+  const profile = viaPia ? PIA_PROFILE_DIR : PROFILE_DIR;
+  fs.mkdirSync(profile, { recursive: true });
   const browser = await puppeteer.launch({
-    executablePath: findChrome(),
-    userDataDir: PROFILE_DIR,
+    executablePath: viaPia ? piaChrome() : findChrome(),
+    userDataDir: profile,
     headless: true,
     args: [
       "--no-first-run",
@@ -54,11 +70,15 @@ async function launch() {
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const jitter = () => 3000 + Math.floor(Math.random() * 3000);
 
-/** A browsing session: paces page loads (3-6 s apart), caps pages, stops on any block. */
+/**
+ * A browsing session: paces page loads (3-6 s apart), caps pages, stops on any block.
+ * With viaPia, every load is preceded by the egress check (stops with EgressError).
+ */
 class Session {
-  constructor({ browser, page }) {
+  constructor({ browser, page }, viaPia) {
     this.browser = browser;
     this.page = page;
+    this.viaPia = viaPia;
     this.loads = 0;
   }
 
@@ -67,6 +87,7 @@ class Session {
     if (this.loads >= MAX_PAGES) throw new Error(`page cap (${MAX_PAGES}) reached`);
     if (this.loads > 0) await sleep(jitter());
     this.loads++;
+    if (this.viaPia) await checkEgress(this.browser);
     const res = await this.page.goto(url, { waitUntil: "domcontentloaded", timeout: 45000 });
     const html = await this.page.content();
     const reason = detectBlock({ url: this.page.url(), status: res ? res.status() : 200, html });
@@ -79,8 +100,9 @@ class Session {
   }
 }
 
-async function openSession() {
-  return new Session(await launch());
+async function openSession({ viaPia = false } = {}) {
+  if (viaPia) checkPiaState();
+  return new Session(await launch(viaPia), viaPia);
 }
 
 // ----------------------------------------------------------------------- cache
@@ -110,4 +132,4 @@ function writeCache(key, data) {
   }
 }
 
-module.exports = { openSession, readCache, writeCache };
+module.exports = { openSession, readCache, writeCache, piaChrome };
