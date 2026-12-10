@@ -1,21 +1,26 @@
 "use strict";
 /** The three read commands: cache lookup, one browser session, extraction. */
 
-const { openSession, readCache, writeCache } = require("./browser");
+// Module objects (not destructured) so tests can stub piactl and the cache.
+const browser = require("./browser");
+const egress = require("./egress");
 const { extractSearch, extractItem, extractList } = require("./parse");
 
 const BASE = "https://www.amazon.com";
 
-async function cached(key, opts, fetcher) {
+/** --via-pia refuses before the cache too, and home / pia results never share cache entries. */
+async function cached(baseKey, opts, fetcher) {
+  if (opts.viaPia) egress.checkPiaState();
+  const key = `${opts.viaPia ? "pia" : "home"}|${baseKey}`;
   const ttl = Math.max(0, opts.cacheTtl);
   if (!opts.noCache && !opts.refresh && ttl > 0) {
-    const hit = readCache(key, ttl);
+    const hit = browser.readCache(key, ttl);
     if (hit) return hit.data;
   }
-  const session = await openSession({ viaPia: opts.viaPia });
+  const session = await browser.openSession({ viaPia: opts.viaPia });
   try {
     const data = await fetcher(session);
-    if (!opts.noCache) writeCache(key, data);
+    if (!opts.noCache) browser.writeCache(key, data);
     return data;
   } finally {
     await session.close();

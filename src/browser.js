@@ -9,7 +9,7 @@ const fs = require("fs");
 const crypto = require("crypto");
 const puppeteer = require("puppeteer-core");
 const { detectBlock, BlockedError } = require("./detect");
-const { checkPiaState, checkEgress } = require("./egress");
+const { checkEgress } = require("./egress");
 
 const ROOT = path.join(__dirname, "..");
 const PROFILE_DIR = path.join(ROOT, ".cache", "amazon-profile");
@@ -101,7 +101,6 @@ class Session {
 }
 
 async function openSession({ viaPia = false } = {}) {
-  if (viaPia) checkPiaState();
   return new Session(await launch(viaPia), viaPia);
 }
 
