@@ -1,5 +1,7 @@
 # Features
 
+- `--dump-html`: writes each live page's raw HTML to `.tmp/dump-<command>-<timestamp>.html` (path on stderr) so selectors can be checked against a real page.
+- A search that parses zero results on a page that is not Amazon's own "no results" page exits 3 (`BLOCKED (unparseable: no result nodes)`), never "0 results" with exit 0.
 - `amazon-read search "<q>" [--max N]` - ASIN, title, price, rating, review count, Prime, delivery, URL (sponsored flagged).
 - `amazon-read item <ASIN|url>` - title, price, availability, delivery, rating, bullets, variants, main image.
 - `amazon-read list <public wishlist url>` - items (selectors untested against a live list).

@@ -19,6 +19,15 @@ function detectBlock({ url = "", status = 200, html = "" }) {
   return null;
 }
 
+const NO_RESULTS = /did not match any products|No results for/i;
+
+/** A search that parsed zero items is only legitimate on Amazon's own no-results page. */
+function assertSearchResults(items, html) {
+  if (items.length === 0 && !NO_RESULTS.test(html)) {
+    throw new BlockedError("unparseable: no result nodes");
+  }
+}
+
 class BlockedError extends Error {
   constructor(reason) {
     super(reason);
@@ -26,4 +35,4 @@ class BlockedError extends Error {
   }
 }
 
-module.exports = { detectBlock, BlockedError };
+module.exports = { detectBlock, assertSearchResults, BlockedError };

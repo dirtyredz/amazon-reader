@@ -4,6 +4,7 @@
 // Module objects (not destructured) so tests can stub piactl and the cache.
 const browser = require("./browser");
 const egress = require("./egress");
+const { assertSearchResults } = require("./detect");
 const { extractSearch, extractItem, extractList } = require("./parse");
 
 const BASE = "https://www.amazon.com";
@@ -17,7 +18,10 @@ async function cached(baseKey, opts, fetcher) {
     const hit = browser.readCache(key, ttl);
     if (hit) return hit.data;
   }
-  const session = await browser.openSession({ viaPia: opts.viaPia });
+  const session = await browser.openSession({
+    viaPia: opts.viaPia,
+    dumpName: opts.dumpHtml ? baseKey.split("|")[0] : undefined,
+  });
   try {
     const data = await fetcher(session);
     if (!opts.noCache) browser.writeCache(key, data);
@@ -28,9 +32,11 @@ async function cached(baseKey, opts, fetcher) {
 }
 
 const search = (q, opts) =>
-  cached(`search|${q}|${opts.max}`, opts, (s) =>
-    s.load(`${BASE}/s?k=${encodeURIComponent(q)}`, extractSearch, opts.max),
-  );
+  cached(`search|${q}|${opts.max}`, opts, async (s) => {
+    const items = await s.load(`${BASE}/s?k=${encodeURIComponent(q)}`, extractSearch, opts.max);
+    assertSearchResults(items, s.lastHtml);
+    return items;
+  });
 
 function itemUrl(target) {
   if (/^[A-Z0-9]{10}$/i.test(target)) return `${BASE}/dp/${target.toUpperCase()}`;

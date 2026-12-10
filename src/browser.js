@@ -75,7 +75,9 @@ const jitter = () => 3000 + Math.floor(Math.random() * 3000);
  * With viaPia, every load is preceded by the egress check (stops with EgressError).
  */
 class Session {
-  constructor({ browser, page }, viaPia) {
+  constructor({ browser, page }, viaPia, dumpName) {
+    this.dumpName = dumpName;
+    this.lastHtml = "";
     this.browser = browser;
     this.page = page;
     this.viaPia = viaPia;
@@ -90,6 +92,8 @@ class Session {
     if (this.viaPia) await checkEgress(this.browser);
     const res = await this.page.goto(url, { waitUntil: "domcontentloaded", timeout: 45000 });
     const html = await this.page.content();
+    this.lastHtml = html;
+    if (this.dumpName) dumpHtml(this.dumpName, html);
     const reason = detectBlock({ url: this.page.url(), status: res ? res.status() : 200, html });
     if (reason) throw new BlockedError(reason);
     return this.page.evaluate(extract, ...args);
@@ -100,8 +104,18 @@ class Session {
   }
 }
 
-async function openSession({ viaPia = false } = {}) {
-  return new Session(await launch(viaPia), viaPia);
+/** --dump-html: raw page HTML of a live load to .tmp/dump-<command>-<timestamp>.html. */
+function dumpHtml(command, html) {
+  const dir = path.join(ROOT, ".tmp");
+  fs.mkdirSync(dir, { recursive: true });
+  const file = path.join(dir, `dump-${command}-${Date.now()}.html`);
+  fs.writeFileSync(file, html);
+  console.error(`amazon-read: dumped HTML to ${file}`);
+  return file;
+}
+
+async function openSession({ viaPia = false, dumpName } = {}) {
+  return new Session(await launch(viaPia), viaPia, dumpName);
 }
 
 // ----------------------------------------------------------------------- cache
@@ -131,4 +145,4 @@ function writeCache(key, data) {
   }
 }
 
-module.exports = { openSession, readCache, writeCache, piaChrome };
+module.exports = { openSession, dumpHtml, readCache, writeCache, piaChrome };
