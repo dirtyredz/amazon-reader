@@ -10,6 +10,7 @@
  * Flags: --json  --cache-ttl N (default 3600)  --refresh  --no-cache
  *        --dump-html: write each live page's raw HTML to .tmp/dump-<command>-<ts>.html
  *        --via-pia (or AMAZON_VIA_PIA=1): dedicated Chrome through PIA, egress-checked per page
+ *        (region AMAZON_PIA_REGION, default us-chicago)
  * Exit codes: 0 ok, 1 error, 2 usage, 3 BLOCKED (captcha / sign-in wall / search page with no result nodes; never retried),
  *             4 not on PIA (--via-pia egress check failed; never reconnected or re-routed).
  */

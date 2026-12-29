@@ -3,7 +3,7 @@ const test = require("node:test");
 const assert = require("node:assert");
 const fs = require("fs");
 const path = require("path");
-const { evaluateEgress, PIA_REGION } = require("../src/egress");
+const { evaluateEgress, piaRegion, DEFAULT_PIA_REGION } = require("../src/egress");
 const { piaChrome } = require("../src/browser");
 
 const ROOT = path.join(__dirname, "..");
@@ -22,8 +22,10 @@ for (const c of cases) {
   });
 }
 
-test("fixed region is a US region", () => {
-  assert.match(PIA_REGION, /^us-/);
+test("PIA region defaults to us-chicago and AMAZON_PIA_REGION overrides it", () => {
+  assert.strictEqual(DEFAULT_PIA_REGION, "us-chicago");
+  assert.strictEqual(piaRegion({}), "us-chicago");
+  assert.strictEqual(piaRegion({ AMAZON_PIA_REGION: "us-texas" }), "us-texas");
 });
 
 test("--via-pia refuses the owner's Chrome", () => {
