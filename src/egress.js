@@ -22,20 +22,18 @@ class EgressError extends Error {
   }
 }
 
-/** A `piactl get regions` id. */
-const piaRegion = (env = process.env) => env.AMAZON_PIA_REGION || DEFAULT_PIA_REGION;
-
-function piaReason({ connectionState, region }) {
+/** `expectedRegion` is a `piactl get regions` id; unset means the default. */
+function piaReason({ connectionState, region, expectedRegion }) {
   if (connectionState !== "Connected")
     return `PIA connectionstate is ${connectionState || "unknown"}`;
-  const expected = piaRegion();
+  const expected = expectedRegion || DEFAULT_PIA_REGION;
   if (region !== expected) return `PIA region is ${region || "unknown"}, expected ${expected}`;
   return null;
 }
 
 /** Pure decision: null when egress is on PIA, else a reason that never contains an IP. */
-function evaluateEgress({ connectionState, region, publicIp, homeIp }) {
-  const pia = piaReason({ connectionState, region });
+function evaluateEgress({ connectionState, region, expectedRegion, publicIp, homeIp }) {
+  const pia = piaReason({ connectionState, region, expectedRegion });
   if (pia) return pia;
   if (!publicIp) return "no public IP from the dedicated Chrome";
   if (!homeIp) return "home IP unknown";
@@ -54,6 +52,7 @@ function piactlGet(key) {
 const piaState = () => ({
   connectionState: piactlGet("connectionstate"),
   region: piactlGet("region"),
+  expectedRegion: process.env.AMAZON_PIA_REGION,
 });
 
 /** Home IP via Node (not on the VPN rule), cached for a day in .cache/home-ip. */
@@ -104,8 +103,6 @@ async function checkEgress(browser) {
 }
 
 module.exports = {
-  DEFAULT_PIA_REGION,
-  piaRegion,
   EgressError,
   evaluateEgress,
   checkPiaState,
