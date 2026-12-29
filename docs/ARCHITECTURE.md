@@ -13,5 +13,5 @@ With `--via-pia`, `openSession` first checks `piactl get connectionstate/region`
 then launches the dedicated Chrome (`C:\Tools\amazon-reader-chrome\chrome.exe`, matched by PIA's
 Only-VPN split-tunnel rule) on its own profile. Before every page load the session opens a tab to an
 IP echo and compares it with the home IP (learned by Node, which bypasses the VPN); any mismatch
-throws `EgressError` -> exit 4. PIA settings are shared with ~/projects/work-project; this repo only
-adds its exe to the rule list through work-project's `apply-pia-settings.ps1`.
+throws `EgressError` -> exit 4. The split-tunnel rule is added
+by hand once (see README); no code changes PIA settings.

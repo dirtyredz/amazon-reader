@@ -1,7 +1,7 @@
 "use strict";
 /**
- * PIA egress guard for `--via-pia`: the dedicated Chrome must leave through PIA on the one fixed
- * region, or the run stops (exit 4). Read-only towards PIA: it only runs `piactl get`; it never
+ * PIA egress guard for `--via-pia`: the dedicated Chrome must leave through PIA on the one configured
+ * region (AMAZON_PIA_REGION), or the run stops (exit 4). Read-only towards PIA: it only runs `piactl get`; it never
  * connects, logs in or changes the region. The home IP is cached in .cache and never printed.
  */
 
@@ -9,7 +9,7 @@ const path = require("path");
 const fs = require("fs");
 const { execFileSync } = require("child_process");
 
-const PIA_REGION = "us-chicago";
+const DEFAULT_PIA_REGION = "us-chicago";
 const PIACTL = "C:/Program Files/Private Internet Access/piactl.exe";
 const IP_ECHO = "https://api.ipify.org/?format=text";
 const HOME_IP_FILE = path.join(__dirname, "..", ".cache", "home-ip");
@@ -22,10 +22,14 @@ class EgressError extends Error {
   }
 }
 
+/** A `piactl get regions` id. */
+const piaRegion = (env = process.env) => env.AMAZON_PIA_REGION || DEFAULT_PIA_REGION;
+
 function piaReason({ connectionState, region }) {
   if (connectionState !== "Connected")
     return `PIA connectionstate is ${connectionState || "unknown"}`;
-  if (region !== PIA_REGION) return `PIA region is ${region || "unknown"}, expected ${PIA_REGION}`;
+  const expected = piaRegion();
+  if (region !== expected) return `PIA region is ${region || "unknown"}, expected ${expected}`;
   return null;
 }
 
@@ -87,7 +91,7 @@ function throwIf(reason) {
   if (reason) throw new EgressError(reason);
 }
 
-/** Before launching Chrome: PIA connected on the fixed region. */
+/** Before launching Chrome: PIA connected on the configured region. */
 function checkPiaState() {
   throwIf(piaReason(piaState()));
 }
@@ -99,4 +103,11 @@ async function checkEgress(browser) {
   throwIf(evaluateEgress({ ...state, publicIp: await chromeIp(browser), homeIp: await homeIp() }));
 }
 
-module.exports = { PIA_REGION, EgressError, evaluateEgress, checkPiaState, checkEgress };
+module.exports = {
+  DEFAULT_PIA_REGION,
+  piaRegion,
+  EgressError,
+  evaluateEgress,
+  checkPiaState,
+  checkEgress,
+};
